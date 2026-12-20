@@ -76,7 +76,7 @@ All server options can be supplied in a configuration file using `-c`/`--config`
   "htpasswd-file": ".htpasswd",
   "log": "-",
   "repo-policies": {
-    "gwg/*": { "append-only": false },
+    "user/*": { "append-only": false },
     "*/backup": { "append-only": true }
   }
 }
@@ -98,7 +98,7 @@ tls-min-ver: "1.2"
 htpasswd-file: .htpasswd
 log: "-"
 repo-policies:
-  "gwg/*":
+  "user/*":
     append-only: false
   "*/backup":
     append-only: true

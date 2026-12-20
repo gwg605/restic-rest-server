@@ -56,7 +56,7 @@ func TestLoadConfigAllFields(t *testing.T) {
 		"group-accessible-repos": true,
 		"proxy-headers": true,
 		"repo-policies": {
-			"gwg/*": {"append-only": false},
+			"user/*": {"append-only": false},
 			"*/backup": {"append-only": true}
 		}
 	}`,
@@ -85,7 +85,7 @@ prometheus-no-auth: true
 group-accessible-repos: true
 proxy-headers: true
 repo-policies:
-  "gwg/*":
+  "user/*":
     append-only: false
   "*/backup":
     append-only: true
@@ -134,7 +134,7 @@ repo-policies:
 				GroupAccessibleRepos: true,
 				ProxyHeaders:         true,
 				RepoPolicies: restserver.RepoPolicies{
-					"gwg/*":    {AppendOnly: false},
+					"user/*":   {AppendOnly: false},
 					"*/backup": {AppendOnly: true},
 				},
 			}
@@ -197,19 +197,19 @@ func TestLoadConfigErrors(t *testing.T) {
 		{
 			name:     "repo policy missing append-only",
 			file:     "server.json",
-			content:  `{"repo-policies": {"gwg/*": {}}}`,
+			content:  `{"repo-policies": {"user/*": {}}}`,
 			wantText: "append-only is required",
 		},
 		{
 			name:     "repo policy unknown field",
 			file:     "server.json",
-			content:  `{"repo-policies": {"gwg/*": {"append-only": true, "unknown": true}}}`,
+			content:  `{"repo-policies": {"user/*": {"append-only": true, "unknown": true}}}`,
 			wantText: "unknown field",
 		},
 		{
 			name:     "repo policy invalid pattern",
 			file:     "server.json",
-			content:  `{"repo-policies": {"gwg/[": {"append-only": true}}}`,
+			content:  `{"repo-policies": {"user/[": {"append-only": true}}}`,
 			wantText: "invalid repo policy pattern",
 		},
 	}
@@ -246,7 +246,7 @@ func TestLoadConfigYAMLErrors(t *testing.T) {
 		{
 			name: "unknown nested field",
 			content: `repo-policies:
-  "gwg/*":
+  "user/*":
     append-only: true
     unknown: true
 `,
@@ -278,14 +278,14 @@ append-only: false
 		{
 			name: "repo policy missing append-only",
 			content: `repo-policies:
-  "gwg/*": {}
+  "user/*": {}
 `,
 			wantText: "append-only is required",
 		},
 		{
 			name: "repo policy invalid pattern",
 			content: `repo-policies:
-  "gwg/[":
+  "user/[":
     append-only: true
 `,
 			wantText: "invalid repo policy pattern",
@@ -379,7 +379,7 @@ func TestApplyConfigPrecedence(t *testing.T) {
 	if app.CPUProfile != "/from/config/cpu.prof" {
 		t.Errorf("cpu-profile = %q, want config value", app.CPUProfile)
 	}
-	if !app.Server.RepoPolicies.Resolve("gwg/backup", false) {
+	if !app.Server.RepoPolicies.Resolve("user/backup", false) {
 		t.Error("repo policy for */backup was not applied")
 	}
 }
