@@ -82,7 +82,7 @@ func newRestServerApp() *restServerApp {
 	return rv
 }
 
-var version = "0.15.0+gwg605.1"
+var version = "0.15.0+gwg605.1-dev"
 
 func (app *restServerApp) applyConfig(cmd *cobra.Command, _ []string) error {
 	if app.ConfigPath == "" {
