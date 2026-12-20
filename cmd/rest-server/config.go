@@ -12,34 +12,34 @@ import (
 )
 
 type repoPolicyConfig struct {
-	AppendOnly *bool `json:"append-only"`
+	AppendOnly *bool `json:"append-only" yaml:"append-only"`
 }
 
 // fileConfig is the format-independent representation of a configuration file.
 // Pointer fields distinguish an omitted value from a zero value.
 type fileConfig struct {
-	CPUProfile *string `json:"cpu-profile"`
+	CPUProfile *string `json:"cpu-profile" yaml:"cpu-profile"`
 
-	Debug                *bool                       `json:"debug"`
-	Listen               *string                     `json:"listen"`
-	Log                  *string                     `json:"log"`
-	MaxRepoSize          *int64                      `json:"max-size"`
-	Path                 *string                     `json:"path"`
-	TLS                  *bool                       `json:"tls"`
-	TLSCert              *string                     `json:"tls-cert"`
-	TLSKey               *string                     `json:"tls-key"`
-	TLSMinVer            *string                     `json:"tls-min-ver"`
-	NoAuth               *bool                       `json:"no-auth"`
-	HtpasswdPath         *string                     `json:"htpasswd-file"`
-	ProxyAuthUsername    *string                     `json:"proxy-auth-username"`
-	NoVerifyUpload       *bool                       `json:"no-verify-upload"`
-	AppendOnly           *bool                       `json:"append-only"`
-	PrivateRepos         *bool                       `json:"private-repos"`
-	Prometheus           *bool                       `json:"prometheus"`
-	PrometheusNoAuth     *bool                       `json:"prometheus-no-auth"`
-	GroupAccessibleRepos *bool                       `json:"group-accessible-repos"`
-	ProxyHeaders         *bool                       `json:"proxy-headers"`
-	RepoPolicies         map[string]repoPolicyConfig `json:"repo-policies"`
+	Debug                *bool                       `json:"debug" yaml:"debug"`
+	Listen               *string                     `json:"listen" yaml:"listen"`
+	Log                  *string                     `json:"log" yaml:"log"`
+	MaxRepoSize          *int64                      `json:"max-size" yaml:"max-size"`
+	Path                 *string                     `json:"path" yaml:"path"`
+	TLS                  *bool                       `json:"tls" yaml:"tls"`
+	TLSCert              *string                     `json:"tls-cert" yaml:"tls-cert"`
+	TLSKey               *string                     `json:"tls-key" yaml:"tls-key"`
+	TLSMinVer            *string                     `json:"tls-min-ver" yaml:"tls-min-ver"`
+	NoAuth               *bool                       `json:"no-auth" yaml:"no-auth"`
+	HtpasswdPath         *string                     `json:"htpasswd-file" yaml:"htpasswd-file"`
+	ProxyAuthUsername    *string                     `json:"proxy-auth-username" yaml:"proxy-auth-username"`
+	NoVerifyUpload       *bool                       `json:"no-verify-upload" yaml:"no-verify-upload"`
+	AppendOnly           *bool                       `json:"append-only" yaml:"append-only"`
+	PrivateRepos         *bool                       `json:"private-repos" yaml:"private-repos"`
+	Prometheus           *bool                       `json:"prometheus" yaml:"prometheus"`
+	PrometheusNoAuth     *bool                       `json:"prometheus-no-auth" yaml:"prometheus-no-auth"`
+	GroupAccessibleRepos *bool                       `json:"group-accessible-repos" yaml:"group-accessible-repos"`
+	ProxyHeaders         *bool                       `json:"proxy-headers" yaml:"proxy-headers"`
+	RepoPolicies         map[string]repoPolicyConfig `json:"repo-policies" yaml:"repo-policies"`
 }
 
 // configLoader decodes a configuration file format into fileConfig.
