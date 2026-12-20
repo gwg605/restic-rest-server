@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"runtime/pprof"
 	"sync"
 	"syscall"
@@ -43,7 +42,7 @@ func newRestServerApp() *restServerApp {
 				}
 				return nil
 			},
-			Version: fmt.Sprintf("rest-server %s compiled with %v on %v/%v\n", version, runtime.Version(), runtime.GOOS, runtime.GOARCH),
+			Version: versionInfo(),
 		},
 		Server: restserver.Server{
 			Path:      filepath.Join(os.TempDir(), "restic"),
@@ -51,6 +50,7 @@ func newRestServerApp() *restServerApp {
 			TLSMinVer: "1.2",
 		},
 	}
+	rv.CmdRoot.SetVersionTemplate("{{.Version}}\n")
 	rv.CmdRoot.RunE = rv.runRoot
 	flags := rv.CmdRoot.Flags()
 
@@ -79,7 +79,7 @@ func newRestServerApp() *restServerApp {
 	return rv
 }
 
-var version = "0.15.0"
+var version = "0.15.0+gwg605.0-dev"
 
 func (app *restServerApp) tlsSettings() (bool, string, string, error) {
 	var key, cert string
@@ -112,6 +112,7 @@ func (app *restServerApp) ListenerAddress() net.Addr {
 func (app *restServerApp) runRoot(_ *cobra.Command, _ []string) error {
 	log.SetFlags(0)
 
+	log.Print(versionInfo())
 	log.Printf("Data directory: %s", app.Server.Path)
 
 	if app.CPUProfile != "" {

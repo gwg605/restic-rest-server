@@ -9,6 +9,8 @@
 
 Rest Server is a high performance HTTP server that implements restic's [REST backend API](https://restic.readthedocs.io/en/latest/100_references.html#rest-backend).  It provides secure and efficient way to backup data remotely, using [restic](https://github.com/restic/restic) backup client via the [rest: URL](https://restic.readthedocs.io/en/latest/030_preparing_a_new_repo.html#rest-server).
 
+This repository is the `gwg605` fork of rest-server. See [FORK.md](FORK.md) for the fork versioning scheme and release process.
+
 ## Requirements
 
 Rest Server requires Go 1.26 or higher to build.  The only tested compiler is the official Go compiler.
