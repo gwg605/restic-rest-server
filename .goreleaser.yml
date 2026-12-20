@@ -77,8 +77,8 @@ builds:
 # configure the resulting archives to create
 archives:
   - id: default
-    builds: [default, windows-only]
-    format: tar.gz
+    ids: [default, windows-only]
+    formats: [tar.gz]
     # package a directory which contains the source file
     wrap_in_directory: true
 
@@ -104,7 +104,7 @@ archives:
         info: *archive_file_info
 
   - id: windows-only
-    builds: [windows-only]
+    ids: [windows-only]
     formats: [zip]
     wrap_in_directory: true
     builds_info: *archive_file_info
