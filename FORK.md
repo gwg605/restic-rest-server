@@ -11,8 +11,9 @@ Fork releases use SemVer build metadata on top of the upstream base version:
 <upstream-base>+gwg605.<fork-revision>
 ```
 
-Examples: `0.15.0+gwg605.0` (MR0, versioning baseline), `0.15.0+gwg605.1`
-(MR1), `0.15.0+gwg605.2` (MR2).
+The fork revision is incremented for each release. `0.15.0+gwg605.0` was the
+versioning baseline; `0.15.0+gwg605.1` is the first fork release (JSON/YAML
+configuration files and per-repository append-only policies).
 
 - `VERSION` contains the full release version (for example `0.15.0+gwg605.0`).
 - `cmd/rest-server/main.go` contains the release version while tagged, and
