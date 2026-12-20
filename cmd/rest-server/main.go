@@ -23,6 +23,7 @@ type restServerApp struct {
 	CmdRoot    *cobra.Command
 	Server     restserver.Server
 	CPUProfile string
+	ConfigPath string
 
 	listenerAddressMu sync.Mutex
 	listenerAddress   net.Addr // set after startup
@@ -51,9 +52,11 @@ func newRestServerApp() *restServerApp {
 		},
 	}
 	rv.CmdRoot.SetVersionTemplate("{{.Version}}\n")
+	rv.CmdRoot.PersistentPreRunE = rv.applyConfig
 	rv.CmdRoot.RunE = rv.runRoot
 	flags := rv.CmdRoot.Flags()
 
+	flags.StringVarP(&rv.ConfigPath, "config", "c", rv.ConfigPath, "path to the configuration file")
 	flags.StringVar(&rv.CPUProfile, "cpu-profile", rv.CPUProfile, "write CPU profile to file")
 	flags.BoolVar(&rv.Server.Debug, "debug", rv.Server.Debug, "output debug messages")
 	flags.StringVar(&rv.Server.Listen, "listen", rv.Server.Listen, "listen address")
@@ -80,6 +83,17 @@ func newRestServerApp() *restServerApp {
 }
 
 var version = "0.15.0+gwg605.0-dev"
+
+func (app *restServerApp) applyConfig(cmd *cobra.Command, _ []string) error {
+	if app.ConfigPath == "" {
+		return nil
+	}
+	cfg, err := defaultConfigRegistry().load(app.ConfigPath)
+	if err != nil {
+		return fmt.Errorf("config %s: %w", app.ConfigPath, err)
+	}
+	return cfg.applyFlags(cmd.Flags())
+}
 
 func (app *restServerApp) tlsSettings() (bool, string, string, error) {
 	var key, cert string
