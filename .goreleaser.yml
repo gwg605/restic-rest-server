@@ -12,10 +12,10 @@ before:
     - go generate ./...
     # check that $VERSION is set
     - test -n "{{ .Env.VERSION }}"
-    # make sure the file VERSION contains the latest version (used for build.go)
-    - bash -c 'echo "{{ .Env.VERSION }}" > VERSION'
-    # make sure that main.go contains the latest version
-    - bash -c 'sed -i "s/var version = \"[^\"]*\"/var version = \"{{ .Env.VERSION }}\"/" cmd/rest-server/main.go'
+    # make sure the file VERSION contains the latest version (without modifying the worktree)
+    - bash -c 'test "$(cat VERSION)" = "{{ .Env.VERSION }}"'
+    # make sure that main.go contains the latest version (without modifying the worktree)
+    - bash -c 'grep -qF "var version = \"{{ .Env.VERSION }}\"" cmd/rest-server/main.go'
 
 # build a single binary
 builds:
