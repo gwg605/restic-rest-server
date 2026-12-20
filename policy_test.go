@@ -20,73 +20,73 @@ func TestRepoPoliciesResolve(t *testing.T) {
 		{
 			name:       "no policies uses fallback true",
 			policies:   nil,
-			repoPath:   "gwg/repo",
+			repoPath:   "user/repo",
 			fallback:   true,
 			wantAppend: true,
 		},
 		{
 			name:       "no policies uses fallback false",
 			policies:   RepoPolicies{},
-			repoPath:   "gwg/repo",
+			repoPath:   "user/repo",
 			fallback:   false,
 			wantAppend: false,
 		},
 		{
 			name: "exact match wins",
 			policies: RepoPolicies{
-				"gwg/repo": {AppendOnly: false},
-				"gwg/*":    {AppendOnly: true},
-				"*/*":      {AppendOnly: true},
+				"user/repo": {AppendOnly: false},
+				"user/*":    {AppendOnly: true},
+				"*/*":       {AppendOnly: true},
 			},
-			repoPath:   "gwg/repo",
+			repoPath:   "user/repo",
 			fallback:   true,
 			wantAppend: false,
 		},
 		{
 			name: "exact owner match",
 			policies: RepoPolicies{
-				"gwg": {AppendOnly: true},
-				"*":   {AppendOnly: false},
+				"user": {AppendOnly: true},
+				"*":    {AppendOnly: false},
 			},
-			repoPath:   "gwg",
+			repoPath:   "user",
 			fallback:   false,
 			wantAppend: true,
 		},
 		{
 			name: "owner glob does not match nested repo",
 			policies: RepoPolicies{
-				"gwg/*": {AppendOnly: false},
+				"user/*": {AppendOnly: false},
 			},
-			repoPath:   "gwg",
+			repoPath:   "user",
 			fallback:   true,
 			wantAppend: true,
 		},
 		{
 			name: "glob matches owner repo",
 			policies: RepoPolicies{
-				"gwg/*": {AppendOnly: false},
+				"user/*": {AppendOnly: false},
 			},
-			repoPath:   "gwg/repo",
+			repoPath:   "user/repo",
 			fallback:   true,
 			wantAppend: false,
 		},
 		{
 			name: "glob matching true wins over false",
 			policies: RepoPolicies{
-				"gwg/*":    {AppendOnly: false},
+				"user/*":   {AppendOnly: false},
 				"*/backup": {AppendOnly: true},
 			},
-			repoPath:   "gwg/backup",
+			repoPath:   "user/backup",
 			fallback:   false,
 			wantAppend: true,
 		},
 		{
 			name: "exact false wins over matching glob true",
 			policies: RepoPolicies{
-				"gwg/backup": {AppendOnly: false},
-				"*/backup":   {AppendOnly: true},
+				"user/backup": {AppendOnly: false},
+				"*/backup":    {AppendOnly: true},
 			},
-			repoPath:   "gwg/backup",
+			repoPath:   "user/backup",
 			fallback:   true,
 			wantAppend: false,
 		},
@@ -113,16 +113,16 @@ func TestRepoPoliciesResolve(t *testing.T) {
 
 func TestRepoPoliciesValidate(t *testing.T) {
 	valid := RepoPolicies{
-		"gwg/*":    {AppendOnly: false},
-		"*/backup": {AppendOnly: true},
-		"gwg/repo": {AppendOnly: false},
+		"user/*":    {AppendOnly: false},
+		"*/backup":  {AppendOnly: true},
+		"user/repo": {AppendOnly: false},
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("Validate() on valid policies: %v", err)
 	}
 
 	invalid := RepoPolicies{
-		"gwg/[": {AppendOnly: true},
+		"user/[": {AppendOnly: true},
 	}
 	err := invalid.Validate()
 	if err == nil {
@@ -136,9 +136,9 @@ func TestRepoPoliciesValidate(t *testing.T) {
 func TestServerRepoPoliciesDelete(t *testing.T) {
 	base := t.TempDir()
 	policies := RepoPolicies{
-		"gwg/*":      {AppendOnly: false},
-		"*/backup":   {AppendOnly: true},
-		"gwg/backup": {AppendOnly: false},
+		"user/*":      {AppendOnly: false},
+		"*/backup":    {AppendOnly: true},
+		"user/backup": {AppendOnly: false},
 	}
 	srv := &Server{
 		Path:         base,
@@ -147,7 +147,7 @@ func TestServerRepoPoliciesDelete(t *testing.T) {
 		RepoPolicies: policies,
 	}
 
-	repos := []string{"gwg/repo", "gwg/backup", "other/backup", "other/repo"}
+	repos := []string{"user/repo", "user/backup", "other/backup", "other/repo"}
 	for _, repo := range repos {
 		dir := filepath.Join(base, filepath.FromSlash(repo))
 		if err := os.MkdirAll(dir, 0700); err != nil {
@@ -165,12 +165,12 @@ func TestServerRepoPoliciesDelete(t *testing.T) {
 	}{
 		{
 			name:       "glob false allows delete",
-			path:       "/gwg/repo/config",
+			path:       "/user/repo/config",
 			wantStatus: http.StatusOK,
 		},
 		{
 			name:       "exact false overrides glob true",
-			path:       "/gwg/backup/config",
+			path:       "/user/backup/config",
 			wantStatus: http.StatusOK,
 		},
 		{
