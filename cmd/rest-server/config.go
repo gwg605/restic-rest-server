@@ -37,37 +37,49 @@ type fileConfig struct {
 }
 
 // configLoader decodes a configuration file format into fileConfig.
-// To add a new format, implement this interface and register the loader.
+// To add a new format, implement this interface and add it to the registry in
+// defaultConfigRegistry.
 type configLoader interface {
 	Decode(data []byte, dst *fileConfig) error
 }
 
-var configLoaders = map[string]configLoader{}
-
-func registerConfigLoader(ext string, loader configLoader) {
-	configLoaders[strings.ToLower(ext)] = loader
+type configLoaderRegistry struct {
+	loaders map[string]configLoader
 }
 
-func supportedConfigFormats() []string {
-	formats := make([]string, 0, len(configLoaders))
-	for ext := range configLoaders {
+type loaderEntry struct {
+	ext    string
+	loader configLoader
+}
+
+func newConfigLoaderRegistry(entries ...loaderEntry) configLoaderRegistry {
+	r := configLoaderRegistry{loaders: make(map[string]configLoader, len(entries))}
+	for _, e := range entries {
+		r.loaders[strings.ToLower(e.ext)] = e.loader
+	}
+	return r
+}
+
+func (r configLoaderRegistry) formats() []string {
+	formats := make([]string, 0, len(r.loaders))
+	for ext := range r.loaders {
 		formats = append(formats, ext)
 	}
 	sort.Strings(formats)
 	return formats
 }
 
-func loadConfig(path string) (*fileConfig, error) {
+func (r configLoaderRegistry) load(path string) (*fileConfig, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	ext := strings.ToLower(filepath.Ext(path))
-	loader, ok := configLoaders[ext]
+	loader, ok := r.loaders[ext]
 	if !ok {
 		return nil, fmt.Errorf(
 			"unsupported config file extension %q (supported: %s)",
-			ext, strings.Join(supportedConfigFormats(), ", "),
+			ext, strings.Join(r.formats(), ", "),
 		)
 	}
 	var cfg fileConfig

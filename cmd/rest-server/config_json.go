@@ -10,10 +10,6 @@ import (
 
 type jsonConfigLoader struct{}
 
-func init() {
-	registerConfigLoader(".json", jsonConfigLoader{})
-}
-
 func (jsonConfigLoader) Decode(data []byte, dst *fileConfig) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()

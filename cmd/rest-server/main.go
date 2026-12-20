@@ -125,7 +125,7 @@ func (app *restServerApp) applyConfig(cmd *cobra.Command) error {
 	srv := defaultServer()
 	cpuProfile := ""
 	if app.ConfigPath != "" {
-		cfg, err := loadConfig(app.ConfigPath)
+		cfg, err := defaultConfigRegistry().load(app.ConfigPath)
 		if err != nil {
 			return fmt.Errorf("config %s: %w", app.ConfigPath, err)
 		}

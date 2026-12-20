@@ -49,9 +49,9 @@ func TestLoadConfigAllFields(t *testing.T) {
 		"proxy-headers": true
 	}`)
 
-	cfg, err := loadConfig(path)
+	cfg, err := defaultConfigRegistry().load(path)
 	if err != nil {
-		t.Fatalf("loadConfig: %v", err)
+		t.Fatalf("load config: %v", err)
 	}
 
 	srv := defaultServer()
@@ -142,18 +142,18 @@ func TestLoadConfigErrors(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			path := writeConfigFile(t, test.file, test.content)
-			_, err := loadConfig(path)
+			_, err := defaultConfigRegistry().load(path)
 			if err == nil {
-				t.Fatalf("loadConfig() succeeded, want error containing %q", test.wantText)
+				t.Fatalf("load config succeeded, want error containing %q", test.wantText)
 			}
 			if !strings.Contains(err.Error(), test.wantText) {
-				t.Errorf("loadConfig() error = %q, want substring %q", err, test.wantText)
+				t.Errorf("load config error = %q, want substring %q", err, test.wantText)
 			}
 		})
 	}
 
-	if _, err := loadConfig(filepath.Join(t.TempDir(), "missing.json")); err == nil {
-		t.Error("loadConfig() on missing file succeeded, want error")
+	if _, err := defaultConfigRegistry().load(filepath.Join(t.TempDir(), "missing.json")); err == nil {
+		t.Error("load config on missing file succeeded, want error")
 	}
 }
 
