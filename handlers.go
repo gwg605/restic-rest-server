@@ -28,6 +28,7 @@ type Server struct {
 	NoAuth               bool
 	ProxyAuthUsername    string
 	AppendOnly           bool
+	RepoPolicies         RepoPolicies
 	PrivateRepos         bool
 	Prometheus           bool
 	PrometheusNoAuth     bool
@@ -91,9 +92,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	appendOnly := s.AppendOnly
+	if len(s.RepoPolicies) > 0 && len(folderPath) > 0 {
+		repoPath := strings.Join(folderPath, "/")
+		appendOnly = s.RepoPolicies.Resolve(repoPath, s.AppendOnly)
+	}
+
 	// Pass the request to the repo.Handler
 	opt := repo.Options{
-		AppendOnly:      s.AppendOnly,
+		AppendOnly:      appendOnly,
 		Debug:           s.Debug,
 		QuotaManager:    s.quotaManager, // may be nil
 		PanicOnError:    s.PanicOnError,

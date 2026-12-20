@@ -74,13 +74,19 @@ All server options can be supplied in a configuration file using `-c`/`--config`
   "tls-key": "server.key",
   "tls-min-ver": "1.2",
   "htpasswd-file": ".htpasswd",
-  "log": "-"
+  "log": "-",
+  "repo-policies": {
+    "gwg/*": { "append-only": false },
+    "*/backup": { "append-only": true }
+  }
 }
 ```
 
-Supported keys: `append-only`, `cpu-profile`, `debug`, `group-accessible-repos`, `htpasswd-file`, `listen`, `log`, `max-size`, `no-auth`, `no-verify-upload`, `path`, `private-repos`, `prometheus`, `prometheus-no-auth`, `proxy-auth-username`, `proxy-headers`, `tls`, `tls-cert`, `tls-key`, `tls-min-ver`.
+Supported keys: `append-only`, `cpu-profile`, `debug`, `group-accessible-repos`, `htpasswd-file`, `listen`, `log`, `max-size`, `no-auth`, `no-verify-upload`, `path`, `private-repos`, `prometheus`, `prometheus-no-auth`, `proxy-auth-username`, `proxy-headers`, `repo-policies`, `tls`, `tls-cert`, `tls-key`, `tls-min-ver`.
 
 Relative paths are resolved the same way as for command-line flags (from the process working directory). Unknown keys and malformed configuration files are rejected at startup. The format is selected by the file extension; JSON (`.json`) is currently supported.
+
+`repo-policies` overrides `append-only` for matching repository paths relative to the data directory, without a leading slash (`owner` or `owner/repo`). Patterns use `path.Match` syntax, so `*` does not cross `/`. An exact match takes precedence over glob patterns; if multiple glob patterns match, `append-only: true` wins. If no rule matches, the global `append-only` value (after command-line overrides) is used.
 
 By default the server persists backup data in the OS temporary directory (`/tmp/restic` on Linux/BSD and others, in `%TEMP%\\restic` in Windows, etc). **If `rest-server` is launched using the default path, all backups will be lost**. To start the server with a custom persistence directory and with authentication disabled:
 

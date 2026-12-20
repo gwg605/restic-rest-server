@@ -7,32 +7,39 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	restserver "github.com/restic/rest-server"
 )
+
+type repoPolicyConfig struct {
+	AppendOnly *bool `json:"append-only"`
+}
 
 // fileConfig is the format-independent representation of a configuration file.
 // Pointer fields distinguish an omitted value from a zero value.
 type fileConfig struct {
 	CPUProfile *string `json:"cpu-profile"`
 
-	Debug                *bool   `json:"debug"`
-	Listen               *string `json:"listen"`
-	Log                  *string `json:"log"`
-	MaxRepoSize          *int64  `json:"max-size"`
-	Path                 *string `json:"path"`
-	TLS                  *bool   `json:"tls"`
-	TLSCert              *string `json:"tls-cert"`
-	TLSKey               *string `json:"tls-key"`
-	TLSMinVer            *string `json:"tls-min-ver"`
-	NoAuth               *bool   `json:"no-auth"`
-	HtpasswdPath         *string `json:"htpasswd-file"`
-	ProxyAuthUsername    *string `json:"proxy-auth-username"`
-	NoVerifyUpload       *bool   `json:"no-verify-upload"`
-	AppendOnly           *bool   `json:"append-only"`
-	PrivateRepos         *bool   `json:"private-repos"`
-	Prometheus           *bool   `json:"prometheus"`
-	PrometheusNoAuth     *bool   `json:"prometheus-no-auth"`
-	GroupAccessibleRepos *bool   `json:"group-accessible-repos"`
-	ProxyHeaders         *bool   `json:"proxy-headers"`
+	Debug                *bool                       `json:"debug"`
+	Listen               *string                     `json:"listen"`
+	Log                  *string                     `json:"log"`
+	MaxRepoSize          *int64                      `json:"max-size"`
+	Path                 *string                     `json:"path"`
+	TLS                  *bool                       `json:"tls"`
+	TLSCert              *string                     `json:"tls-cert"`
+	TLSKey               *string                     `json:"tls-key"`
+	TLSMinVer            *string                     `json:"tls-min-ver"`
+	NoAuth               *bool                       `json:"no-auth"`
+	HtpasswdPath         *string                     `json:"htpasswd-file"`
+	ProxyAuthUsername    *string                     `json:"proxy-auth-username"`
+	NoVerifyUpload       *bool                       `json:"no-verify-upload"`
+	AppendOnly           *bool                       `json:"append-only"`
+	PrivateRepos         *bool                       `json:"private-repos"`
+	Prometheus           *bool                       `json:"prometheus"`
+	PrometheusNoAuth     *bool                       `json:"prometheus-no-auth"`
+	GroupAccessibleRepos *bool                       `json:"group-accessible-repos"`
+	ProxyHeaders         *bool                       `json:"proxy-headers"`
+	RepoPolicies         map[string]repoPolicyConfig `json:"repo-policies"`
 }
 
 // configLoader decodes a configuration file format into fileConfig.
@@ -95,7 +102,8 @@ func (c *fileConfig) Validate() error {
 	if c.TLSMinVer != nil && *c.TLSMinVer != "1.2" && *c.TLSMinVer != "1.3" {
 		return fmt.Errorf("tls-min-ver: unsupported value %q (allowed: 1.2, 1.3)", *c.TLSMinVer)
 	}
-	return nil
+	_, err := c.repoPolicies()
+	return err
 }
 
 type flagSet interface {
@@ -151,6 +159,34 @@ func (c *fileConfig) applyFlags(flags flagSet) error {
 		if err := set(); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (c *fileConfig) repoPolicies() (restserver.RepoPolicies, error) {
+	if c.RepoPolicies == nil {
+		return nil, nil
+	}
+	policies := make(restserver.RepoPolicies, len(c.RepoPolicies))
+	for pattern, rule := range c.RepoPolicies {
+		if rule.AppendOnly == nil {
+			return nil, fmt.Errorf("repo-policies[%q]: append-only is required", pattern)
+		}
+		policies[pattern] = restserver.RepoPolicy{AppendOnly: *rule.AppendOnly}
+	}
+	if err := policies.Validate(); err != nil {
+		return nil, err
+	}
+	return policies, nil
+}
+
+func (c *fileConfig) applyPolicies(srv *restserver.Server) error {
+	policies, err := c.repoPolicies()
+	if err != nil {
+		return err
+	}
+	if policies != nil {
+		srv.RepoPolicies = policies
 	}
 	return nil
 }

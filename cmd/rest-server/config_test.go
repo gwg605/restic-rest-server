@@ -46,7 +46,11 @@ func TestLoadConfigAllFields(t *testing.T) {
 		"prometheus": true,
 		"prometheus-no-auth": true,
 		"group-accessible-repos": true,
-		"proxy-headers": true
+		"proxy-headers": true,
+		"repo-policies": {
+			"gwg/*": {"append-only": false},
+			"*/backup": {"append-only": true}
+		}
 	}`)
 
 	cfg, err := defaultConfigRegistry().load(path)
@@ -57,6 +61,9 @@ func TestLoadConfigAllFields(t *testing.T) {
 	app := newRestServerApp()
 	if err := cfg.applyFlags(app.CmdRoot.Flags()); err != nil {
 		t.Fatalf("applyFlags: %v", err)
+	}
+	if err := cfg.applyPolicies(&app.Server); err != nil {
+		t.Fatalf("applyPolicies: %v", err)
 	}
 
 	if app.CPUProfile != "cpu.prof" {
@@ -82,6 +89,10 @@ func TestLoadConfigAllFields(t *testing.T) {
 		PrometheusNoAuth:     true,
 		GroupAccessibleRepos: true,
 		ProxyHeaders:         true,
+		RepoPolicies: restserver.RepoPolicies{
+			"gwg/*":    {AppendOnly: false},
+			"*/backup": {AppendOnly: true},
+		},
 	}
 	if !reflect.DeepEqual(&app.Server, want) {
 		t.Errorf("applied server config:\n got: %+v\nwant: %+v", &app.Server, want)
@@ -137,6 +148,24 @@ func TestLoadConfigErrors(t *testing.T) {
 			content:  `{}`,
 			wantText: "unsupported config file extension",
 		},
+		{
+			name:     "repo policy missing append-only",
+			file:     "server.json",
+			content:  `{"repo-policies": {"gwg/*": {}}}`,
+			wantText: "append-only is required",
+		},
+		{
+			name:     "repo policy unknown field",
+			file:     "server.json",
+			content:  `{"repo-policies": {"gwg/*": {"append-only": true, "unknown": true}}}`,
+			wantText: "unknown field",
+		},
+		{
+			name:     "repo policy invalid pattern",
+			file:     "server.json",
+			content:  `{"repo-policies": {"gwg/[": {"append-only": true}}}`,
+			wantText: "invalid repo policy pattern",
+		},
 	}
 
 	for _, test := range tests {
@@ -166,7 +195,10 @@ func TestApplyConfigPrecedence(t *testing.T) {
 		"path": "/from/config",
 		"tls-min-ver": "1.3",
 		"max-size": 100,
-		"cpu-profile": "/from/config/cpu.prof"
+		"cpu-profile": "/from/config/cpu.prof",
+		"repo-policies": {
+			"*/backup": {"append-only": true}
+		}
 	}`)
 
 	app := newRestServerApp()
@@ -211,6 +243,9 @@ func TestApplyConfigPrecedence(t *testing.T) {
 	}
 	if app.CPUProfile != "/from/config/cpu.prof" {
 		t.Errorf("cpu-profile = %q, want config value", app.CPUProfile)
+	}
+	if !app.Server.RepoPolicies.Resolve("gwg/backup", false) {
+		t.Error("repo policy for */backup was not applied")
 	}
 }
 

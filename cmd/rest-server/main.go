@@ -92,7 +92,10 @@ func (app *restServerApp) applyConfig(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return fmt.Errorf("config %s: %w", app.ConfigPath, err)
 	}
-	return cfg.applyFlags(cmd.Flags())
+	if err := cfg.applyFlags(cmd.Flags()); err != nil {
+		return err
+	}
+	return cfg.applyPolicies(&app.Server)
 }
 
 func (app *restServerApp) tlsSettings() (bool, string, string, error) {
