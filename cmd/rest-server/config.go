@@ -5,9 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
-
-	restserver "github.com/restic/rest-server"
 )
 
 // fileConfig is the format-independent representation of a configuration file.
@@ -99,31 +98,59 @@ func (c *fileConfig) Validate() error {
 	return nil
 }
 
-func applyIfSet[T any](dst *T, src *T) {
-	if src != nil {
-		*dst = *src
-	}
+type flagSet interface {
+	Changed(name string) bool
+	Set(name, value string) error
 }
 
-func (c *fileConfig) applyTo(srv *restserver.Server, cpuProfile *string) {
-	applyIfSet(cpuProfile, c.CPUProfile)
-	applyIfSet(&srv.Debug, c.Debug)
-	applyIfSet(&srv.Listen, c.Listen)
-	applyIfSet(&srv.Log, c.Log)
-	applyIfSet(&srv.MaxRepoSize, c.MaxRepoSize)
-	applyIfSet(&srv.Path, c.Path)
-	applyIfSet(&srv.TLS, c.TLS)
-	applyIfSet(&srv.TLSCert, c.TLSCert)
-	applyIfSet(&srv.TLSKey, c.TLSKey)
-	applyIfSet(&srv.TLSMinVer, c.TLSMinVer)
-	applyIfSet(&srv.NoAuth, c.NoAuth)
-	applyIfSet(&srv.HtpasswdPath, c.HtpasswdPath)
-	applyIfSet(&srv.ProxyAuthUsername, c.ProxyAuthUsername)
-	applyIfSet(&srv.NoVerifyUpload, c.NoVerifyUpload)
-	applyIfSet(&srv.AppendOnly, c.AppendOnly)
-	applyIfSet(&srv.PrivateRepos, c.PrivateRepos)
-	applyIfSet(&srv.Prometheus, c.Prometheus)
-	applyIfSet(&srv.PrometheusNoAuth, c.PrometheusNoAuth)
-	applyIfSet(&srv.GroupAccessibleRepos, c.GroupAccessibleRepos)
-	applyIfSet(&srv.ProxyHeaders, c.ProxyHeaders)
+func setStringFlag(flags flagSet, name string, value *string) error {
+	if value == nil || flags.Changed(name) {
+		return nil
+	}
+	return flags.Set(name, *value)
+}
+
+func setBoolFlag(flags flagSet, name string, value *bool) error {
+	if value == nil || flags.Changed(name) {
+		return nil
+	}
+	return flags.Set(name, strconv.FormatBool(*value))
+}
+
+func setInt64Flag(flags flagSet, name string, value *int64) error {
+	if value == nil || flags.Changed(name) {
+		return nil
+	}
+	return flags.Set(name, strconv.FormatInt(*value, 10))
+}
+
+func (c *fileConfig) applyFlags(flags flagSet) error {
+	setters := []func() error{
+		func() error { return setStringFlag(flags, "cpu-profile", c.CPUProfile) },
+		func() error { return setBoolFlag(flags, "debug", c.Debug) },
+		func() error { return setStringFlag(flags, "listen", c.Listen) },
+		func() error { return setStringFlag(flags, "log", c.Log) },
+		func() error { return setInt64Flag(flags, "max-size", c.MaxRepoSize) },
+		func() error { return setStringFlag(flags, "path", c.Path) },
+		func() error { return setBoolFlag(flags, "tls", c.TLS) },
+		func() error { return setStringFlag(flags, "tls-cert", c.TLSCert) },
+		func() error { return setStringFlag(flags, "tls-key", c.TLSKey) },
+		func() error { return setStringFlag(flags, "tls-min-ver", c.TLSMinVer) },
+		func() error { return setBoolFlag(flags, "no-auth", c.NoAuth) },
+		func() error { return setStringFlag(flags, "htpasswd-file", c.HtpasswdPath) },
+		func() error { return setStringFlag(flags, "proxy-auth-username", c.ProxyAuthUsername) },
+		func() error { return setBoolFlag(flags, "no-verify-upload", c.NoVerifyUpload) },
+		func() error { return setBoolFlag(flags, "append-only", c.AppendOnly) },
+		func() error { return setBoolFlag(flags, "private-repos", c.PrivateRepos) },
+		func() error { return setBoolFlag(flags, "prometheus", c.Prometheus) },
+		func() error { return setBoolFlag(flags, "prometheus-no-auth", c.PrometheusNoAuth) },
+		func() error { return setBoolFlag(flags, "group-accessible-repos", c.GroupAccessibleRepos) },
+		func() error { return setBoolFlag(flags, "proxy-headers", c.ProxyHeaders) },
+	}
+	for _, set := range setters {
+		if err := set(); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -54,13 +54,13 @@ func TestLoadConfigAllFields(t *testing.T) {
 		t.Fatalf("load config: %v", err)
 	}
 
-	srv := defaultServer()
-	cpuProfile := ""
-	cfg.applyTo(&srv, &cpuProfile)
+	app := newRestServerApp()
+	if err := cfg.applyFlags(app.CmdRoot.Flags()); err != nil {
+		t.Fatalf("applyFlags: %v", err)
+	}
 
-	wantCPUProfile := "cpu.prof"
-	if cpuProfile != wantCPUProfile {
-		t.Errorf("cpu-profile = %q, want %q", cpuProfile, wantCPUProfile)
+	if app.CPUProfile != "cpu.prof" {
+		t.Errorf("cpu-profile = %q, want %q", app.CPUProfile, "cpu.prof")
 	}
 	want := &restserver.Server{
 		Debug:                true,
@@ -83,8 +83,8 @@ func TestLoadConfigAllFields(t *testing.T) {
 		GroupAccessibleRepos: true,
 		ProxyHeaders:         true,
 	}
-	if !reflect.DeepEqual(&srv, want) {
-		t.Errorf("applied server config:\n got: %+v\nwant: %+v", &srv, want)
+	if !reflect.DeepEqual(&app.Server, want) {
+		t.Errorf("applied server config:\n got: %+v\nwant: %+v", &app.Server, want)
 	}
 }
 
@@ -181,7 +181,7 @@ func TestApplyConfigPrecedence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseFlags: %v", err)
 	}
-	if err := app.applyConfig(app.CmdRoot); err != nil {
+	if err := app.applyConfig(app.CmdRoot, nil); err != nil {
 		t.Fatalf("applyConfig: %v", err)
 	}
 
@@ -221,7 +221,7 @@ func TestApplyConfigErrors(t *testing.T) {
 	if err := app.CmdRoot.ParseFlags([]string{"--config", path}); err != nil {
 		t.Fatalf("ParseFlags: %v", err)
 	}
-	if err := app.applyConfig(app.CmdRoot); err == nil {
+	if err := app.applyConfig(app.CmdRoot, nil); err == nil {
 		t.Fatal("applyConfig() succeeded, want error")
 	}
 }

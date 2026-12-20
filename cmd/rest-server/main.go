@@ -29,38 +29,6 @@ type restServerApp struct {
 	listenerAddress   net.Addr // set after startup
 }
 
-func defaultServer() restserver.Server {
-	return restserver.Server{
-		Path:      filepath.Join(os.TempDir(), "restic"),
-		Listen:    ":8000",
-		TLSMinVer: "1.2",
-	}
-}
-
-func copyServerFields(dst, src *restserver.Server) {
-	dst.Path = src.Path
-	dst.HtpasswdPath = src.HtpasswdPath
-	dst.Listen = src.Listen
-	dst.Log = src.Log
-	dst.CPUProfile = src.CPUProfile
-	dst.TLSKey = src.TLSKey
-	dst.TLSCert = src.TLSCert
-	dst.TLSMinVer = src.TLSMinVer
-	dst.TLS = src.TLS
-	dst.NoAuth = src.NoAuth
-	dst.ProxyAuthUsername = src.ProxyAuthUsername
-	dst.AppendOnly = src.AppendOnly
-	dst.PrivateRepos = src.PrivateRepos
-	dst.Prometheus = src.Prometheus
-	dst.PrometheusNoAuth = src.PrometheusNoAuth
-	dst.Debug = src.Debug
-	dst.MaxRepoSize = src.MaxRepoSize
-	dst.PanicOnError = src.PanicOnError
-	dst.NoVerifyUpload = src.NoVerifyUpload
-	dst.GroupAccessibleRepos = src.GroupAccessibleRepos
-	dst.ProxyHeaders = src.ProxyHeaders
-}
-
 // cmdRoot is the base command when no other command has been specified.
 func newRestServerApp() *restServerApp {
 	rv := &restServerApp{
@@ -77,9 +45,14 @@ func newRestServerApp() *restServerApp {
 			},
 			Version: versionInfo(),
 		},
-		Server: defaultServer(),
+		Server: restserver.Server{
+			Path:      filepath.Join(os.TempDir(), "restic"),
+			Listen:    ":8000",
+			TLSMinVer: "1.2",
+		},
 	}
 	rv.CmdRoot.SetVersionTemplate("{{.Version}}\n")
+	rv.CmdRoot.PersistentPreRunE = rv.applyConfig
 	rv.CmdRoot.RunE = rv.runRoot
 	flags := rv.CmdRoot.Flags()
 
@@ -111,52 +84,15 @@ func newRestServerApp() *restServerApp {
 
 var version = "0.15.0+gwg605.0-dev"
 
-type flagChanged interface {
-	Changed(name string) bool
-}
-
-func applyChangedFlag[T any](flags flagChanged, name string, dst *T, value T) {
-	if flags.Changed(name) {
-		*dst = value
+func (app *restServerApp) applyConfig(cmd *cobra.Command, _ []string) error {
+	if app.ConfigPath == "" {
+		return nil
 	}
-}
-
-func (app *restServerApp) applyConfig(cmd *cobra.Command) error {
-	srv := defaultServer()
-	cpuProfile := ""
-	if app.ConfigPath != "" {
-		cfg, err := defaultConfigRegistry().load(app.ConfigPath)
-		if err != nil {
-			return fmt.Errorf("config %s: %w", app.ConfigPath, err)
-		}
-		cfg.applyTo(&srv, &cpuProfile)
+	cfg, err := defaultConfigRegistry().load(app.ConfigPath)
+	if err != nil {
+		return fmt.Errorf("config %s: %w", app.ConfigPath, err)
 	}
-
-	flags := cmd.Flags()
-	applyChangedFlag(flags, "cpu-profile", &cpuProfile, app.CPUProfile)
-	applyChangedFlag(flags, "debug", &srv.Debug, app.Server.Debug)
-	applyChangedFlag(flags, "listen", &srv.Listen, app.Server.Listen)
-	applyChangedFlag(flags, "log", &srv.Log, app.Server.Log)
-	applyChangedFlag(flags, "max-size", &srv.MaxRepoSize, app.Server.MaxRepoSize)
-	applyChangedFlag(flags, "path", &srv.Path, app.Server.Path)
-	applyChangedFlag(flags, "tls", &srv.TLS, app.Server.TLS)
-	applyChangedFlag(flags, "tls-cert", &srv.TLSCert, app.Server.TLSCert)
-	applyChangedFlag(flags, "tls-key", &srv.TLSKey, app.Server.TLSKey)
-	applyChangedFlag(flags, "tls-min-ver", &srv.TLSMinVer, app.Server.TLSMinVer)
-	applyChangedFlag(flags, "no-auth", &srv.NoAuth, app.Server.NoAuth)
-	applyChangedFlag(flags, "htpasswd-file", &srv.HtpasswdPath, app.Server.HtpasswdPath)
-	applyChangedFlag(flags, "proxy-auth-username", &srv.ProxyAuthUsername, app.Server.ProxyAuthUsername)
-	applyChangedFlag(flags, "no-verify-upload", &srv.NoVerifyUpload, app.Server.NoVerifyUpload)
-	applyChangedFlag(flags, "append-only", &srv.AppendOnly, app.Server.AppendOnly)
-	applyChangedFlag(flags, "private-repos", &srv.PrivateRepos, app.Server.PrivateRepos)
-	applyChangedFlag(flags, "prometheus", &srv.Prometheus, app.Server.Prometheus)
-	applyChangedFlag(flags, "prometheus-no-auth", &srv.PrometheusNoAuth, app.Server.PrometheusNoAuth)
-	applyChangedFlag(flags, "group-accessible-repos", &srv.GroupAccessibleRepos, app.Server.GroupAccessibleRepos)
-	applyChangedFlag(flags, "proxy-headers", &srv.ProxyHeaders, app.Server.ProxyHeaders)
-
-	copyServerFields(&app.Server, &srv)
-	app.CPUProfile = cpuProfile
-	return nil
+	return cfg.applyFlags(cmd.Flags())
 }
 
 func (app *restServerApp) tlsSettings() (bool, string, string, error) {
@@ -187,13 +123,10 @@ func (app *restServerApp) ListenerAddress() net.Addr {
 	return app.listenerAddress
 }
 
-func (app *restServerApp) runRoot(cmd *cobra.Command, _ []string) error {
+func (app *restServerApp) runRoot(_ *cobra.Command, _ []string) error {
 	log.SetFlags(0)
 
 	log.Print(versionInfo())
-	if err := app.applyConfig(cmd); err != nil {
-		return err
-	}
 	log.Printf("Data directory: %s", app.Server.Path)
 
 	if app.CPUProfile != "" {
