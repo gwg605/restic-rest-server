@@ -35,6 +35,7 @@ Usage:
 
 Flags:
       --append-only                  enable append only mode
+  -c, --config string                path to the configuration file
       --cpu-profile string           write CPU profile to file
       --debug                        output debug messages
       --group-accessible-repos       let filesystem group be able to access repo files
@@ -57,6 +58,29 @@ Flags:
       --tls-min-ver string           TLS min version, one of (1.2|1.3) (default "1.2")
   -v, --version                      version for rest-server
 ```
+
+### Configuration file
+
+All server options can be supplied in a configuration file using `-c`/`--config`. Keys are the same as the long command-line flags without the leading `--`. Values explicitly passed on the command line override values from the configuration file.
+
+```json
+{
+  "append-only": true,
+  "private-repos": true,
+  "listen": ":4000",
+  "path": "/srv/restic",
+  "tls": true,
+  "tls-cert": "server.crt",
+  "tls-key": "server.key",
+  "tls-min-ver": "1.2",
+  "htpasswd-file": ".htpasswd",
+  "log": "-"
+}
+```
+
+Supported keys: `append-only`, `cpu-profile`, `debug`, `group-accessible-repos`, `htpasswd-file`, `listen`, `log`, `max-size`, `no-auth`, `no-verify-upload`, `path`, `private-repos`, `prometheus`, `prometheus-no-auth`, `proxy-auth-username`, `proxy-headers`, `tls`, `tls-cert`, `tls-key`, `tls-min-ver`.
+
+Relative paths are resolved the same way as for command-line flags (from the process working directory). Unknown keys and malformed configuration files are rejected at startup. The format is selected by the file extension; JSON (`.json`) is currently supported.
 
 By default the server persists backup data in the OS temporary directory (`/tmp/restic` on Linux/BSD and others, in `%TEMP%\\restic` in Windows, etc). **If `rest-server` is launched using the default path, all backups will be lost**. To start the server with a custom persistence directory and with authentication disabled:
 
