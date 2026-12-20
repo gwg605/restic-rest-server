@@ -187,40 +187,13 @@ func getVersionFromFile() string {
 	return strings.TrimSpace(string(buf))
 }
 
-// getVersion returns a version string which is a combination of the contents
-// of the file VERSION in the current directory and the version from git (if
-// available).
+// getVersion returns the version string from the file VERSION in the current
+// directory. The git revision is reported separately by the binary
+// (runtime/debug build info or the main.commit ldflag).
 func getVersion() string {
 	versionFile := getVersionFromFile()
-	versionGit := getVersionFromGit()
-
-	verbosePrintf("version from file 'VERSION' is %q, version from git %q\n",
-		versionFile, versionGit)
-
-	switch {
-	case versionFile == "":
-		return versionGit
-	case versionGit == "":
-		return versionFile
-	}
-
-	return fmt.Sprintf("%s (%s)", versionFile, versionGit)
-}
-
-// getVersionFromGit returns a version string that identifies the currently
-// checked out git commit.
-func getVersionFromGit() string {
-	cmd := exec.Command("git", "describe",
-		"--long", "--tags", "--dirty", "--always")
-	out, err := cmd.Output()
-	if err != nil {
-		verbosePrintf("git describe returned error: %v\n", err)
-		return ""
-	}
-
-	version := strings.TrimSpace(string(out))
-	verbosePrintf("git version is %s\n", version)
-	return version
+	verbosePrintf("version from file 'VERSION' is %q\n", versionFile)
+	return versionFile
 }
 
 // Constants represents a set of constants that are set in the final binary to
