@@ -42,13 +42,21 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "release tag: $tag"
 
-      - name: Checkout
+      - name: Checkout release tag
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.tag.outputs.tag }}
+          path: src
+
+      - name: Checkout workflow tooling
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          path: .workflow
 
       - name: Check version
         id: version
+        working-directory: src
         shell: bash
         env:
           TAG: ${{ steps.tag.outputs.tag }}
@@ -76,6 +84,7 @@ jobs:
           go-version: '1.26.x'
 
       - name: Build rest-server
+        working-directory: src
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -105,7 +114,7 @@ jobs:
           ls -l dist
 
       - name: Generate SHA256SUMS
-        working-directory: dist
+        working-directory: src/dist
         shell: bash
         run: |
           set -euo pipefail
@@ -126,12 +135,12 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          python3 .gitea/scripts/gitea-release.py \
+          python3 .workflow/.gitea/scripts/gitea-release.py \
             --tag "$TAG" \
             --name "rest-server $TAG" \
             --body "rest-server release for rescue-disk" \
-            --asset dist/rest-server-windows-amd64.exe \
-            --asset dist/rest-server-linux-amd64 \
-            --asset dist/rest-server-linux-arm32 \
-            --asset dist/rest-server-linux-arm64 \
-            --asset dist/SHA256SUMS
+            --asset src/dist/rest-server-windows-amd64.exe \
+            --asset src/dist/rest-server-linux-amd64 \
+            --asset src/dist/rest-server-linux-arm32 \
+            --asset src/dist/rest-server-linux-arm64 \
+            --asset src/dist/SHA256SUMS
