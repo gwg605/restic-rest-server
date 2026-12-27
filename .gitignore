@@ -1,2 +1,5 @@
 /dist/
 /rest-server
+
+__pycache__/
+*.pyc
